@@ -71,7 +71,7 @@ xcodebuild build -project TemplateApplication.xcodeproj -scheme TemplateApplicat
 | Goal | Where |
 | --- | --- |
 | A new tab / screen | `HomeView.swift` (the `TabView`) |
-| A scheduled task / reminder | `Schedule/TemplateApplicationScheduler.swift` → `configure()` |
+| A scheduled task / reminder | `Schedule/TemplateApplicationScheduler.swift` → `createOrUpdateTasks()` (tasks are created when a user signs in and removed when they sign out) |
 | A questionnaire | add the FHIR questionnaire JSON to the app bundle, reference it via `Bundle.main.questionnaire(withName:)` from the scheduler (SpeziVibe's `fhir-questionnaire-authoring` skill writes and checks these files) |
 | Collect a HealthKit sample type | `TemplateApplicationDelegate.swift` → the `healthKit` configuration |
 | Store / handle collected data | `TemplateApplicationStandard.swift` (`handleNewSamples`, `add(response:)`, `store(consent:)`, …) |

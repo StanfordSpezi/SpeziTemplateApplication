@@ -26,11 +26,23 @@ actor TemplateApplicationStandard: Standard,
                                    HealthKitConstraint,
                                    AccountNotifyConstraint {
     @Application(\.logger) private var logger
-    
+
+    @Dependency(Account.self) private var account: Account? // optional, as Firebase might be disabled
     @Dependency(FirebaseConfiguration.self) private var configuration
+    @Dependency(TemplateApplicationScheduler.self) private var scheduler
     
     
     init() {}
+    
+    
+    @MainActor
+    func configure() {
+        // Spezi configures the standard after all modules, so the account service has already restored a saved session.
+        // If there is no signed-in user, remove anything left from a previous one, e.g., if the app was terminated during a logout.
+        Task {
+            await resetUserContextIfSignedOut()
+        }
+    }
     
     
     func handleNewSamples<Sample>(_ addedSamples: some Collection<Sample>, ofType sampleType: SampleType<Sample>) async {
@@ -101,12 +113,46 @@ actor TemplateApplicationStandard: Standard,
     }
     
     func respondToEvent(_ event: AccountNotifications.Event) async {
-        if case let .deletingAccount(accountId) = event {
+        switch event {
+        case let .deletingAccount(accountId):
             do {
                 try await configuration.userDocumentReference(for: accountId).delete()
             } catch {
                 logger.error("Could not delete user document: \(error)")
             }
+        case .associatedAccount:
+            // A user signed in, or a saved session was restored at launch.
+            await scheduler.createOrUpdateTasks()
+        case .disassociatingAccount:
+            // The user signed out, or their account was deleted.
+            await resetUserContext()
+        case .detailsChanged:
+            break
+        }
+    }
+    
+    private func resetUserContextIfSignedOut() async {
+        guard FeatureFlags.accountRequired, await account?.signedIn != true else {
+            return
+        }
+        await resetUserContext()
+    }
+    
+    /// Removes everything that belongs to the signed-out user.
+    ///
+    /// Removes the user's scheduled tasks, including their outcomes and pending notifications, and shows the onboarding flow again,
+    /// so whoever signs in next goes through the full onboarding, including consent, for their account.
+    private func resetUserContext() async {
+        guard FeatureFlags.accountRequired else {
+            return
+        }
+        do {
+            try await scheduler.removeAllTasks()
+        } catch {
+            logger.error("Could not remove the scheduled tasks: \(error)")
+        }
+        await MainActor.run {
+            UserDefaults.standard.set(false, forKey: StorageKeys.onboardingFlowComplete)
         }
     }
     
