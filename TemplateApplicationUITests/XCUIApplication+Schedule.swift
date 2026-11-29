@@ -11,7 +11,6 @@ import XCTestExtensions
 
 
 extension XCUIApplication {
-    /// Opens the Schedule tab and fills out today's Social Support Questionnaire.
     func completeQuestionnaire() throws {
         XCTAssertTrue(tabBars["Tab Bar"].buttons["Schedule"].waitForExistence(timeout: 5))
         tabBars["Tab Bar"].buttons["Schedule"].tap()
@@ -64,7 +63,6 @@ extension XCUIApplication {
         XCTAssert(staticTexts["Completed"].waitForExistence(timeout: 0.5))
     }
 
-    /// Asserts that today's questionnaire is scheduled and hasn't been completed.
     func assertQuestionnaireNotCompleted() {
         XCTAssertTrue(tabBars["Tab Bar"].buttons["Schedule"].waitForExistence(timeout: 2))
         tabBars["Tab Bar"].buttons["Schedule"].tap()
@@ -73,7 +71,6 @@ extension XCUIApplication {
         XCTAssertFalse(staticTexts["Completed"].exists)
     }
 
-    /// Asserts that today's questionnaire is shown as completed.
     func assertQuestionnaireCompleted() {
         XCTAssertTrue(tabBars["Tab Bar"].buttons["Schedule"].waitForExistence(timeout: 2))
         tabBars["Tab Bar"].buttons["Schedule"].tap()

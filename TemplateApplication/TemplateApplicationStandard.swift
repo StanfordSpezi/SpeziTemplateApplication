@@ -38,9 +38,8 @@ actor TemplateApplicationStandard: Standard,
     
     @MainActor
     func configure() {
-        // Spezi configures the standard after all modules, so a saved session has already been restored.
-        // If no one is signed in, remove anything left from a previous user, e.g., after an interrupted logout.
-        // Skip this before the device is first unlocked: the saved session can't be read yet, so a signed-in user would look signed out.
+        // Cleans up after an interrupted logout. Spezi configures the standard after all modules, so a saved session is already restored.
+        // Before the first unlock after a restart, the saved session can't be read, so a signed-in user would look signed out.
         guard UIApplication.shared.isProtectedDataAvailable else {
             return
         }
@@ -126,10 +125,8 @@ actor TemplateApplicationStandard: Standard,
                 logger.error("Could not delete user document: \(error)")
             }
         case .associatedAccount:
-            // A user signed in, or a saved session was restored at launch.
             await scheduler.createOrUpdateTasks()
         case .disassociatingAccount:
-            // The user signed out, or their account was deleted.
             await resetUserContext()
         case .detailsChanged:
             break
@@ -140,7 +137,6 @@ actor TemplateApplicationStandard: Standard,
         guard FeatureFlags.accountRequired else {
             return
         }
-        // Only reset if both Firebase and the account agree that no one is signed in.
         let firebaseSignedIn = await MainActor.run { Auth.auth().currentUser != nil }
         let accountSignedIn = await account?.signedIn ?? false
         guard !firebaseSignedIn && !accountSignedIn else {
@@ -149,10 +145,7 @@ actor TemplateApplicationStandard: Standard,
         await resetUserContext()
     }
     
-    /// Removes everything that belongs to the signed-out user.
-    ///
-    /// Removes the user's scheduled tasks, including their outcomes and pending notifications, and shows the onboarding flow again,
-    /// so whoever signs in next goes through the full onboarding, including consent, for their account.
+    /// Shows the onboarding flow again so the next user also gives consent.
     private func resetUserContext() async {
         guard FeatureFlags.accountRequired else {
             return

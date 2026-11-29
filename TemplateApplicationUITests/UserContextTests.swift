@@ -11,7 +11,6 @@ import XCTestExtensions
 import XCTSpeziAccount
 
 
-/// Tests that a user's schedule and onboarding progress don't outlive their session.
 final class UserContextTests: XCTestCase {
     private static func uniqueEmail() -> String {
         "leland-\(UUID().uuidString.prefix(8).lowercased())@stanford.edu"
@@ -25,7 +24,6 @@ final class UserContextTests: XCTestCase {
     }
 
 
-    /// Logging out removes the user's schedule and shows the onboarding flow again; signing back in creates a new schedule.
     @MainActor
     func testLogoutResetsUserContext() throws {
         let app = XCUIApplication()
@@ -39,18 +37,16 @@ final class UserContextTests: XCTestCase {
         app.logout()
         app.assertOnboardingShown()
 
-        // Signing back in goes through onboarding again, including consent, and starts with a new schedule.
         try app.navigateOnboardingFlowWelcome()
         try app.navigateOnboardingFlowInterestingModules()
         XCTAssertTrue(app.staticTexts["Your Account"].waitForExistence(timeout: 2))
-        XCTAssertFalse(app.buttons["Logout"].exists) // no one is signed in anymore
+        XCTAssertFalse(app.buttons["Logout"].exists)
         try app.login(email: email, password: "StanfordRocks")
         XCTAssertTrue(app.staticTexts["Consent"].waitForExistence(timeout: 5))
         try app.navigateOnboardingFlowConsent()
         app.assertOnboardingComplete()
         app.assertQuestionnaireNotCompleted()
 
-        // The schedule stays signed out after a relaunch.
         app.logout()
         app.assertOnboardingShown()
         app.terminate()
@@ -58,7 +54,6 @@ final class UserContextTests: XCTestCase {
         app.assertOnboardingShown()
     }
 
-    /// Relaunching the app while signed in keeps the user's schedule and completed tasks.
     @MainActor
     func testRelaunchKeepsUserContext() throws {
         let app = XCUIApplication()
@@ -81,8 +76,6 @@ final class UserContextTests: XCTestCase {
         app.assertOnboardingShown()
     }
 
-    /// Launching the app without a signed-in user removes a schedule left behind by a previous session,
-    /// for example when the app was terminated during a logout.
     @MainActor
     func testLaunchWithoutAccountResetsUserContext() throws {
         let app = XCUIApplication()

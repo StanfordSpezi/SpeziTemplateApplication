@@ -26,16 +26,12 @@ final class TemplateApplicationScheduler: Module, DefaultInitializable, Environm
     
     
     func configure() {
-        // When the app requires an account, the schedule belongs to the signed-in user:
-        // `TemplateApplicationStandard` creates it when a user signs in and removes it when they sign out.
+        // With an account, `TemplateApplicationStandard` creates the tasks on sign-in and removes them on sign-out.
         if !FeatureFlags.accountRequired {
             createOrUpdateTasks()
         }
     }
     
-    /// Creates or updates the app's scheduled tasks.
-    ///
-    /// Add new tasks here; nothing else needs to change for them to be created when a user signs in and removed when they sign out.
     func createOrUpdateTasks() {
         do {
             try scheduler.createOrUpdateTask(
@@ -52,9 +48,7 @@ final class TemplateApplicationScheduler: Module, DefaultInitializable, Environm
         }
     }
     
-    /// Removes all scheduled tasks, their recorded outcomes, and their pending notifications.
-    ///
-    /// Removing every task, not just the ones created in ``createOrUpdateTasks()``, ensures nothing from a previous user remains.
+    /// Also removes the tasks' outcomes and pending notifications.
     func removeAllTasks() throws {
         let tasks = try scheduler.queryTasks(for: Date.distantPast..<Date.distantFuture)
         try scheduler.deleteTasks(tasks)

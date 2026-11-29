@@ -16,8 +16,6 @@ enum FeatureFlags {
     /// Disables the Firebase interactions, including the login/sign-up step and the Firebase Firestore upload.
     static let disableFirebase = CommandLine.arguments.contains("--disableFirebase")
     /// Whether the app requires a signed-in account.
-    ///
-    /// When `true`, signing out resets the user context: the user's scheduled tasks are removed and the onboarding flow is shown again.
     static let accountRequired = !disableFirebase && !skipOnboarding
 #if targetEnvironment(simulator)
     /// Defines if the application should connect to the local firebase emulator. Always set to true when using the iOS simulator.

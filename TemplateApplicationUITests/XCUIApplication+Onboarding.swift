@@ -118,13 +118,11 @@ extension XCUIApplication {
         XCTAssertTrue(tabBar.buttons["Contacts"].exists)
     }
 
-    /// Asserts that the onboarding flow is shown from the start, instead of the app's content.
     func assertOnboardingShown() {
         XCTAssertTrue(staticTexts["Spezi\nTemplate Application"].waitForExistence(timeout: 10))
         XCTAssertFalse(tabBars["Tab Bar"].exists)
     }
 
-    /// Logs out using the account overview.
     func logout() {
         XCTAssertTrue(navigationBars.buttons["Your Account"].waitForExistence(timeout: 2))
         navigationBars.buttons["Your Account"].tap()
