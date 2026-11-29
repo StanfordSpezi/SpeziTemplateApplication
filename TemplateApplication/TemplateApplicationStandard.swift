@@ -39,6 +39,11 @@ actor TemplateApplicationStandard: Standard,
     func configure() {
         // Spezi configures the standard after all modules, so the account service has already restored a saved session.
         // If there is no signed-in user, remove anything left from a previous one, e.g., if the app was terminated during a logout.
+        // Before the device is first unlocked after a restart, the saved session can't be read and a signed-in user would look signed out,
+        // so skip the check then; the next launch runs it.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            return
+        }
         Task {
             await resetUserContextIfSignedOut()
         }
