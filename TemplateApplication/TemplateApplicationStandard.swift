@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+@preconcurrency import FirebaseAuth
 @preconcurrency import FirebaseFirestore
 @preconcurrency import FirebaseStorage
 import HealthKitOnFHIR
@@ -137,7 +138,13 @@ actor TemplateApplicationStandard: Standard,
     }
     
     private func resetUserContextIfSignedOut() async {
-        guard FeatureFlags.accountRequired, await account?.signedIn != true else {
+        guard FeatureFlags.accountRequired else {
+            return
+        }
+        // Only reset if both Firebase and the account agree that no one is signed in.
+        let firebaseSignedIn = await MainActor.run { Auth.auth().currentUser != nil }
+        let accountSignedIn = await account?.signedIn ?? false
+        guard !firebaseSignedIn && !accountSignedIn else {
             return
         }
         await resetUserContext()
