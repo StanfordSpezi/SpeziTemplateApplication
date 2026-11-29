@@ -63,21 +63,21 @@ extension XCUIApplication {
 
         XCTAssert(staticTexts["Completed"].waitForExistence(timeout: 0.5))
     }
-    
+
     /// Asserts that today's questionnaire is scheduled and hasn't been completed.
     func assertQuestionnaireNotCompleted() {
         XCTAssertTrue(tabBars["Tab Bar"].buttons["Schedule"].waitForExistence(timeout: 2))
         tabBars["Tab Bar"].buttons["Schedule"].tap()
-        
+
         XCTAssertTrue(buttons["Start Questionnaire"].waitForExistence(timeout: 5))
         XCTAssertFalse(staticTexts["Completed"].exists)
     }
-    
+
     /// Asserts that today's questionnaire is shown as completed.
     func assertQuestionnaireCompleted() {
         XCTAssertTrue(tabBars["Tab Bar"].buttons["Schedule"].waitForExistence(timeout: 2))
         tabBars["Tab Bar"].buttons["Schedule"].tap()
-        
+
         XCTAssertTrue(staticTexts["Completed"].waitForExistence(timeout: 5))
         XCTAssertFalse(buttons["Start Questionnaire"].exists)
     }

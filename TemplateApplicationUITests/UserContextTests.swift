@@ -16,8 +16,8 @@ final class UserContextTests: XCTestCase {
     private static func uniqueEmail() -> String {
         "leland-\(UUID().uuidString.prefix(8).lowercased())@stanford.edu"
     }
-    
-    
+
+
     @MainActor
     override func setUp() async throws {
         continueAfterFailure = false

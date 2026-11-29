@@ -18,13 +18,13 @@ import SpeziViews
 @Observable
 final class TemplateApplicationScheduler: Module, DefaultInitializable, EnvironmentAccessible {
     @Dependency(Scheduler.self) @ObservationIgnored private var scheduler
-
+    
     var viewState: ViewState = .idle
-
-
+    
+    
     nonisolated init() {}
-
-
+    
+    
     func configure() {
         // When the app requires an account, the schedule belongs to the signed-in user:
         // `TemplateApplicationStandard` creates it when a user signs in and removes it when they sign out.
@@ -32,10 +32,10 @@ final class TemplateApplicationScheduler: Module, DefaultInitializable, Environm
             createOrUpdateTasks()
         }
     }
-
+    
     /// Creates or updates the app's scheduled tasks.
     ///
-    /// Add new tasks here. They are created when a user signs in and removed when they sign out, without any other changes.
+    /// Add new tasks here; nothing else needs to change for them to be created when a user signs in and removed when they sign out.
     func createOrUpdateTasks() {
         do {
             try scheduler.createOrUpdateTask(
@@ -51,7 +51,7 @@ final class TemplateApplicationScheduler: Module, DefaultInitializable, Environm
             viewState = .error(AnyLocalizedError(error: error, defaultErrorDescription: "Failed to create or update scheduled tasks."))
         }
     }
-
+    
     /// Removes all scheduled tasks, their recorded outcomes, and their pending notifications.
     ///
     /// Removing every task, not just the ones created in ``createOrUpdateTasks()``, ensures nothing from a previous user remains.

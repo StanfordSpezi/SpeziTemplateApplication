@@ -27,7 +27,7 @@ actor TemplateApplicationStandard: Standard,
                                    HealthKitConstraint,
                                    AccountNotifyConstraint {
     @Application(\.logger) private var logger
-
+    
     @Dependency(Account.self) private var account: Account? // optional, as Firebase might be disabled
     @Dependency(FirebaseConfiguration.self) private var configuration
     @Dependency(TemplateApplicationScheduler.self) private var scheduler
@@ -38,10 +38,9 @@ actor TemplateApplicationStandard: Standard,
     
     @MainActor
     func configure() {
-        // Spezi configures the standard after all modules, so the account service has already restored a saved session.
-        // If there is no signed-in user, remove anything left from a previous one, e.g., if the app was terminated during a logout.
-        // Before the device is first unlocked after a restart, the saved session can't be read and a signed-in user would look signed out,
-        // so skip the check then; the next launch runs it.
+        // Spezi configures the standard after all modules, so a saved session has already been restored.
+        // If no one is signed in, remove anything left from a previous user, e.g., after an interrupted logout.
+        // Skip this before the device is first unlocked: the saved session can't be read yet, so a signed-in user would look signed out.
         guard UIApplication.shared.isProtectedDataAvailable else {
             return
         }
