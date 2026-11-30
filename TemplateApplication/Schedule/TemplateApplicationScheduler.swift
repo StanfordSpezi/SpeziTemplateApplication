@@ -14,18 +14,25 @@ import SpeziScheduler
 import SpeziViews
 
 
+@MainActor
 @Observable
 final class TemplateApplicationScheduler: Module, DefaultInitializable, EnvironmentAccessible {
     @Dependency(Scheduler.self) @ObservationIgnored private var scheduler
     
-    @MainActor var viewState: ViewState = .idle
+    var viewState: ViewState = .idle
     
     
-    init() {}
+    nonisolated init() {}
     
     
-    /// Add or update the current list of task upon app startup.
     func configure() {
+        // With an account, `TemplateApplicationStandard` creates the tasks on sign-in and removes them on sign-out.
+        if !FeatureFlags.accountRequired {
+            createOrUpdateTasks()
+        }
+    }
+    
+    func createOrUpdateTasks() {
         do {
             try scheduler.createOrUpdateTask(
                 id: "social-support-questionnaire",
@@ -39,6 +46,12 @@ final class TemplateApplicationScheduler: Module, DefaultInitializable, Environm
         } catch {
             viewState = .error(AnyLocalizedError(error: error, defaultErrorDescription: "Failed to create or update scheduled tasks."))
         }
+    }
+    
+    /// Also removes the tasks' outcomes and pending notifications.
+    func removeAllTasks() throws {
+        let tasks = try scheduler.queryTasks(for: Date.distantPast..<Date.distantFuture)
+        try scheduler.deleteTasks(tasks)
     }
 }
 

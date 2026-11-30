@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
+@preconcurrency import FirebaseAuth
 @preconcurrency import FirebaseFirestore
 @preconcurrency import FirebaseStorage
 import HealthKitOnFHIR
@@ -27,10 +28,25 @@ actor TemplateApplicationStandard: Standard,
                                    AccountNotifyConstraint {
     @Application(\.logger) private var logger
     
+    @Dependency(Account.self) private var account: Account? // optional, as Firebase might be disabled
     @Dependency(FirebaseConfiguration.self) private var configuration
+    @Dependency(TemplateApplicationScheduler.self) private var scheduler
     
     
     init() {}
+    
+    
+    @MainActor
+    func configure() {
+        // Cleans up after an interrupted logout. Spezi configures the standard after all modules, so a saved session is already restored.
+        // Before the first unlock after a restart, the saved session can't be read, so a signed-in user would look signed out.
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            return
+        }
+        Task {
+            await resetUserContextIfSignedOut()
+        }
+    }
     
     
     func handleNewSamples<Sample>(_ addedSamples: some Collection<Sample>, ofType sampleType: SampleType<Sample>) async {
@@ -101,12 +117,46 @@ actor TemplateApplicationStandard: Standard,
     }
     
     func respondToEvent(_ event: AccountNotifications.Event) async {
-        if case let .deletingAccount(accountId) = event {
+        switch event {
+        case let .deletingAccount(accountId):
             do {
                 try await configuration.userDocumentReference(for: accountId).delete()
             } catch {
                 logger.error("Could not delete user document: \(error)")
             }
+        case .associatedAccount:
+            await scheduler.createOrUpdateTasks()
+        case .disassociatingAccount:
+            await resetUserContext()
+        case .detailsChanged:
+            break
+        }
+    }
+    
+    private func resetUserContextIfSignedOut() async {
+        guard FeatureFlags.accountRequired else {
+            return
+        }
+        let firebaseSignedIn = await MainActor.run { Auth.auth().currentUser != nil }
+        let accountSignedIn = await account?.signedIn ?? false
+        guard !firebaseSignedIn && !accountSignedIn else {
+            return
+        }
+        await resetUserContext()
+    }
+    
+    /// Shows the onboarding flow again so the next user also gives consent.
+    private func resetUserContext() async {
+        guard FeatureFlags.accountRequired else {
+            return
+        }
+        do {
+            try await scheduler.removeAllTasks()
+        } catch {
+            logger.error("Could not remove the scheduled tasks: \(error)")
+        }
+        await MainActor.run {
+            UserDefaults.standard.set(false, forKey: StorageKeys.onboardingFlowComplete)
         }
     }
     
