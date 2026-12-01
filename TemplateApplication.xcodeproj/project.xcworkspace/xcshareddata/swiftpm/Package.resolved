@@ -222,8 +222,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/StanfordSpezi/SpeziFirebase.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "c016500c9d8c1b1d0ed92d9f79b411bab740a320"
+        "revision" : "c016500c9d8c1b1d0ed92d9f79b411bab740a320",
+        "version" : "2.1.0"
       }
     },
     {
